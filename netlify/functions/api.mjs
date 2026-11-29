@@ -13,6 +13,7 @@ class HttpError extends Error { constructor(s, m) { super(m); this.s = s; } }
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 const body = (req) => req.json().catch(() => { throw new HttpError(400, "Invalid JSON body"); });
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
+const needPaystack = () => { if (!PAYSTACK_SECRET_KEY) throw new HttpError(503, "Payments are not set up yet. Please contact support."); };
 
 const phoneOf = (v, optional = false) => {
   let p = String(v || "").replace(/\D/g, "");
@@ -27,12 +28,14 @@ const token = (u) => jwt.sign({ sub: u.phone }, JWT_SECRET, { expiresIn: "30d" }
 
 async function authed(req) {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+  let u = null;
   try {
     const { sub } = jwt.verify(t, JWT_SECRET);
-    const u = await store("users").get(sub, { type: "json" });
-    if (u) return u;
+    u = await store("users").get(sub, { type: "json" });
   } catch {}
-  throw new HttpError(401, "Please log in again");
+  if (!u) throw new HttpError(401, "Please log in again");
+  if (u.suspended) throw new HttpError(403, "Account suspended. Please contact support.");
+  return u;
 }
 
 async function register(b) {
@@ -56,6 +59,7 @@ async function login(b) {
     await s.setJSON(phone, u);
     throw new HttpError(401, "Wrong phone number or password");
   }
+  if (u.suspended) throw new HttpError(403, "Account suspended. Please contact support.");
   if (u.fails || u.lockUntil) { u.fails = 0; u.lockUntil = 0; await s.setJSON(phone, u); }
   return json({ token: token(u), user: pub(u) });
 }
@@ -69,28 +73,30 @@ function cleanEntry(e) {
     id: e.id, type: e.type, amount, date: e.date,
     method: e.method === "transfer" ? "transfer" : "cash",
     party: str(e.party, 60), phone: phoneOf(e.phone, true), note: str(e.note, 120),
-    paid: !!e.paid, ts: Number(e.ts) || Date.now(),
+    paid: !!e.paid, del: !!e.del, ts: Number(e.ts) || Date.now(),
   };
 }
 
 async function saveEntries(u, b) {
   if (activeUntil(u) <= Date.now()) throw new HttpError(402, "Your trial has ended. Activate a pass to continue.");
-  if (!Array.isArray(b.entries) || b.entries.length > 100) throw new HttpError(400, "Send 1-100 entries");
+  if (!Array.isArray(b.entries) || b.entries.length < 1 || b.entries.length > 100) throw new HttpError(400, "Send 1-100 entries");
   const s = store("entries"), list = (await s.get(u.phone, { type: "json" })) || [];
   const map = new Map(list.map((e) => [e.id, e]));
-  b.entries.map(cleanEntry).forEach((e) => map.set(e.id, e));
+  b.entries.map(cleanEntry).forEach((e) => (e.del ? map.delete(e.id) : map.set(e.id, e)));
   const next = [...map.values()].sort((a, c) => c.ts - a.ts).slice(0, 10000);
   await s.setJSON(u.phone, next);
   return json({ ok: true, count: next.length });
 }
 
 async function applyPayment(ref) {
+  needPaystack();
+  if (!ref) return null;
   const r = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(ref), { headers: { authorization: "Bearer " + PAYSTACK_SECRET_KEY } });
   const d = (await r.json().catch(() => ({}))).data;
   if (!r.ok || !d || d.status !== "success") return null;
   const { uid, plan } = d.metadata || {}, p = PLANS[plan];
   if (!p || d.amount !== p.kobo || d.currency !== "NGN") return null;
-  const claimed = await store("payments").setJSON(ref, { uid, plan, at: Date.now() }, { onlyIfNew: true });
+  const claimed = await store("payments").setJSON(ref, { uid, plan, kobo: d.amount, at: Date.now() }, { onlyIfNew: true });
   const users = store("users"), u = await users.get(uid, { type: "json" });
   if (!u) return null;
   if (claimed.modified) {
@@ -101,6 +107,7 @@ async function applyPayment(ref) {
 }
 
 async function webhook(req) {
+  needPaystack();
   const raw = await req.text();
   const sig = crypto.createHmac("sha512", PAYSTACK_SECRET_KEY).update(raw).digest("hex");
   if (sig !== req.headers.get("x-paystack-signature")) return json({ error: "Bad signature" }, 401);
@@ -111,7 +118,7 @@ async function webhook(req) {
 
 export default async (req) => {
   try {
-    if (!JWT_SECRET || !PAYSTACK_SECRET_KEY) throw new HttpError(500, "Server is not configured");
+    if (!JWT_SECRET) throw new HttpError(500, "Server setup incomplete: JWT_SECRET is missing in Netlify environment variables.");
     const path = new URL(req.url).pathname.replace(/^\/api/, "") || "/", m = req.method;
     if (m === "POST" && path === "/billing/webhook") return await webhook(req);
     if (m === "POST" && path === "/auth/register") return await register(await body(req));
@@ -124,6 +131,7 @@ export default async (req) => {
     }
     if (m === "POST" && path === "/entries") return await saveEntries(u, await body(req));
     if (m === "POST" && path === "/billing/init") {
+      needPaystack();
       const plan = (await body(req)).plan, p = PLANS[plan];
       if (!p) throw new HttpError(400, "Unknown plan");
       const r = await fetch("https://api.paystack.co/transaction/initialize", {
