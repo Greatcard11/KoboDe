@@ -7,7 +7,18 @@
 <meta name="description" content="Daily sales, expenses and debtor reminders for Nigerian shops. Works offline. ₦50/day.">
 <meta name="theme-color" content="#064e3b">
 <link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
-<style>
+.mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:30px;justify-items:center}
+.ph{width:100%;max-width:290px;background:#0f172a;border-radius:38px;padding:10px;box-shadow:0 25px 50px -12px #064e3b66}
+.sc{background:var(--bg);border-radius:30px;overflow:hidden;font-size:12px;min-height:430px}
+.sb{background:var(--g8);color:#fff;display:flex;justify-content:space-between;padding:10px 18px 6px;font-size:11px;font-weight:600}
+.hd{background:var(--g8);color:#fff;padding:4px 14px 16px;border-radius:0 0 22px 22px}
+.hd small{color:#a7f3d0}.hd .n{background:#022c22cc;border:1px solid #047857;border-radius:14px;padding:10px 12px;margin-top:10px}.hd .n b{display:block;font-size:24px;color:var(--a)}
+.bd{padding:12px;display:grid;gap:8px}.bx{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px}
+.rw{display:flex;justify-content:space-between;align-items:center;padding:5px 0;gap:8px}.rw+.rw{border-top:1px solid var(--bd)}
+.mini{background:var(--g7);color:#fff;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700}
+.wa{background:#efeae2;padding:14px;min-height:300px}.wa p{background:#d9fdd3;border-radius:14px 0 14px 14px;padding:11px;font-size:12px;line-height:1.45}
+.cap{text-align:center;margin-top:14px;font-weight:700}
+ <style>
 :root{--g9:#022c22;--g8:#064e3b;--g7:#047857;--g1:#d1fae5;--a:#fbbf24;--ink:#0f172a;--mut:#64748b;--bd:#e2e8f0;--bg:#f8fafc;--r:16px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit}button{cursor:pointer;border:0}
