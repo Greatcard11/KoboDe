@@ -7,28 +7,29 @@ th,td{padding:10px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-alig
 .b{font-size:11px;padding:2px 8px;border-radius:99px;background:#d1fae5;color:#065f46}.r{background:#fee2e2;color:#991b1b}.y{background:#fef3c7;color:#92400e}
 td button{padding:5px 8px;font-size:12px;margin:2px}#login{max-width:340px;margin:80px auto;display:grid;gap:10px;padding:0 16px}
 </style></head><body>
-<form id="login"><h2>KoboDesk Admin</h2><input name="phone" placeholder="Admin phone" required><input name="password" type="password" placeholder="Password" required><button class="p">Log in</button><div id="err" style="color:#e11d48"></div></form>
+<form id="login"><h2>KoboDesk Staff Login</h2><input name="phone" placeholder="Username (admin, it1, it2, it3)" autocapitalize="none" autocomplete="username" required><input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button class="p">Log in</button><div id="err" style="color:#e11d48"></div></form>
 <div id="panel" hidden><header><b>KoboDesk Admin</b><button id="out">Log out</button></header><main>
 <div class="tabs"><button data-t="users" class="on">Users</button><button data-t="payments">Payments</button><button data-t="audit">Audit log</button><input id="q" placeholder="Search phone or shop" style="margin-left:auto"></div>
 <div class="w" id="view"></div></main></div>
 <script>
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.getElementById(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=t=>t?new Date(t).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"-";
 const ngn=k=>k?"₦"+(k/100).toLocaleString("en-NG"):"-";
-let T=sessionStorage.at||"",tab="users";
-async function api(p,b){const r=await fetch("/api"+p,{method:b?"POST":"GET",headers:{"content-type":"application/json",authorization:"Bearer "+T},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Failed");return d}
-async function load(){const v=document.getElementById("view");try{
- if(tab==="users"){const d=await api("/admin/users?q="+encodeURIComponent(q.value));v.innerHTML=`<table><tr><th>Shop</th><th>Access</th><th>Joined</th><th>Status</th><th>Actions</th></tr>${d.users.map(u=>`<tr><td><b>${esc(u.shop)}</b><br>${esc(u.phone)}</td><td>Trial: ${date(u.trialEnds)}<br>Pass: ${date(u.paidUntil)}</td><td>${date(u.created)}</td><td>${u.suspended?'<span class="b r">Suspended</span>':u.active?'<span class="b">Active</span>':'<span class="b y">Expired</span>'}</td><td><button data-a="days" data-p="${u.phone}">± Pass days</button><button data-a="trial" data-p="${u.phone}">± Trial</button><button data-a="sus" data-p="${u.phone}" data-s="${u.suspended?0:1}">${u.suspended?"Unsuspend":"Suspend"}</button><button data-a="pw" data-p="${u.phone}">Reset password</button></td></tr>`).join("")}</table><p>${d.total} users</p>`}
+let T=sessionStorage.getItem("at")||"",tab="users";
+async function api(p,b){const r=await fetch("/api"+p,{method:b?"POST":"GET",headers:{"content-type":"application/json",authorization:"Bearer "+T},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"Failed");e.status=r.status;throw e}return d}
+async function load(){const v=$("view");try{
+ if(tab==="users"){const d=await api("/admin/users?q="+encodeURIComponent($("q").value));v.innerHTML=`<table><tr><th>Shop</th><th>Access</th><th>Joined</th><th>Status</th><th>Actions</th></tr>${d.users.map(u=>`<tr><td><b>${esc(u.shop)}</b><br>${esc(u.phone)}</td><td>Trial: ${date(u.trialEnds)}<br>Pass: ${date(u.paidUntil)}</td><td>${date(u.created)}</td><td>${u.suspended?'<span class="b r">Suspended</span>':u.active?'<span class="b">Active</span>':'<span class="b y">Expired</span>'}</td><td><button data-a="days" data-p="${esc(u.phone)}">± Pass days</button><button data-a="trial" data-p="${esc(u.phone)}">± Trial</button><button data-a="sus" data-p="${esc(u.phone)}" data-s="${u.suspended?0:1}">${u.suspended?"Unsuspend":"Suspend"}</button><button data-a="pw" data-p="${esc(u.phone)}">Reset password</button></td></tr>`).join("")}</table><p>${d.total} users · your role: ${esc(d.role)}</p>`}
  if(tab==="payments"){const d=await api("/admin/payments");v.innerHTML=`<table><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Reference</th><th></th></tr>${d.payments.map(p=>`<tr><td>${date(p.at)}</td><td>${esc(p.uid)}</td><td>${esc(p.plan)}</td><td>${ngn(p.kobo)}</td><td>${esc(p.reference)}</td><td>${p.refunded?'<span class="b r">Refunded</span>':`<button data-a="refund" data-p="${esc(p.reference)}">Refund</button>`}</td></tr>`).join("")}</table>`}
- if(tab==="audit"){const d=await api("/admin/audit");v.innerHTML=`<table><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr>${d.audit.map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-NG")}</td><td>${esc(a.admin)}</td><td>${esc(a.action)}</td><td>${esc(JSON.stringify({phone:a.phone,days:a.days,reason:a.reason,reference:a.reference}))}</td></tr>`).join("")}</table>`}
-}catch(e){if(/log in|admin/i.test(e.message)){sessionStorage.removeItem("at");location.reload()}v.textContent=e.message}}
-function show(){document.getElementById("login").hidden=true;document.getElementById("panel").hidden=false;load()}
-document.getElementById("login").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{T=(await api("/auth/login",f)).token;await api("/admin/users");sessionStorage.at=T;show()}catch(x){err.textContent=x.message}};
-out.onclick=()=>{sessionStorage.removeItem("at");location.reload()};
-q.oninput=()=>{clearTimeout(q.t);q.t=setTimeout(load,300)};
+ if(tab==="audit"){const d=await api("/admin/audit");v.innerHTML=`<table><tr><th>When</th><th>Staff</th><th>Action</th><th>Details</th></tr>${d.audit.map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-NG")}</td><td>${esc(a.admin)}</td><td>${esc(a.action)}</td><td>${esc(JSON.stringify({phone:a.phone,days:a.days,reason:a.reason,reference:a.reference}))}</td></tr>`).join("")}</table>`}
+}catch(e){if(e.status===401||e.status===403){sessionStorage.removeItem("at");location.reload();return}v.textContent=e.message}}
+function show(){$("login").hidden=true;$("panel").hidden=false;load()}
+$("login").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));$("err").textContent="";try{const d=await api("/auth/login",f);if(!d.user||!d.user.staff)throw new Error("This page is for staff accounts only");T=d.token;sessionStorage.setItem("at",T);show()}catch(x){$("err").textContent=x.message}};
+$("out").onclick=()=>{sessionStorage.removeItem("at");location.reload()};
+$("q").oninput=()=>{clearTimeout($("q").t);$("q").t=setTimeout(load,300)};
 document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));load()};
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const{a,p,s}=b.dataset;try{
- if(a==="days"||a==="trial"){const days=parseInt(prompt("Days to add (negative removes)","7"));if(!days)return;const reason=prompt("Reason (required)");if(!reason)return;await api("/admin/users/adjust",{phone:p,days,target:a==="trial"?"trial":"pass",reason})}
+ if(a==="days"||a==="trial"){const days=parseInt(prompt("Days to add (negative removes)","7"),10);if(!days)return;const reason=prompt("Reason (required)");if(!reason)return;await api("/admin/users/adjust",{phone:p,days,target:a==="trial"?"trial":"pass",reason})}
  if(a==="sus"){if(!confirm("Confirm?"))return;await api("/admin/users/suspend",{phone:p,suspended:s==="1"})}
  if(a==="pw"){const password=prompt("New temporary password (min 6 characters)");if(!password)return;await api("/admin/users/password",{phone:p,password})}
  if(a==="refund"){if(!confirm("Refund this payment via Paystack? The pass days will be removed."))return;await api("/admin/payments/refund",{reference:p})}
