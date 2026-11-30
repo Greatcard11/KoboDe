@@ -1,172 +1,54 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>KoboDesk Admin</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>KoboDesk Admin</title>
 <style>
-body{font:14px system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a}
-header{background:#064e3b;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:980px;margin:auto;padding:16px}
-button,input{font:inherit;padding:9px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff}
-button{cursor:pointer;font-weight:600}
-.p{background:#047857;color:#fff;border:0}
-.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tabs .on{background:#064e3b;color:#fff}
-.w{overflow-x:auto}
-table{width:100%;border-collapse:collapse;background:#fff;min-width:640px}
-th,td{padding:10px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}
-th{font-size:12px;color:#64748b;text-transform:uppercase}
-.b{font-size:11px;padding:2px 8px;border-radius:99px;background:#d1fae5;color:#065f46}
-.r{background:#fee2e2;color:#991b1b}
-.y{background:#fef3c7;color:#92400e}
-td button{padding:5px 8px;font-size:12px;margin:2px}
-#login{max-width:340px;margin:80px auto;display:grid;gap:10px;padding:0 16px}
-</style>
-</head>
-<body>
-
-<form id="login">
-  <h2>KoboDesk Staff Login</h2>
-  <input name="phone" type="tel" placeholder="Staff Phone Number" autocomplete="username" required>
-  <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
-  <button class="p">Log in</button>
-  <div id="err" style="color:#e11d48"></div>
-</form>
-
-<div id="panel" hidden>
-  <header>
-    <b>KoboDesk Admin</b>
-    <button id="out">Log out</button>
-  </header>
-  <main>
-    <div class="tabs">
-      <button data-t="users" class="on">Users</button>
-      <button data-t="payments">Payments</button>
-      <button data-t="audit">Audit log</button>
-      <input id="q" placeholder="Search phone or shop" style="margin-left:auto">
-    </div>
-    <div class="w" id="view"></div>
-  </main>
-</div>
-
+*{box-sizing:border-box}body{font:14px system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a}[hidden]{display:none!important}
+header{background:#064e3b;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+main{max-width:1040px;margin:auto;padding:16px}button,input,select{font:inherit;padding:9px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff}button{cursor:pointer;font-weight:600}.p{background:#047857;color:#fff;border:0}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}.tabs .on{background:#064e3b;color:#fff}.w{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;min-width:640px}th,td{padding:10px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}th{font-size:12px;color:#64748b;text-transform:uppercase}
+.b{font-size:11px;padding:2px 8px;border-radius:99px;background:#d1fae5;color:#065f46;white-space:nowrap}.r{background:#fee2e2;color:#991b1b}.y{background:#fef3c7;color:#92400e}
+td button{padding:5px 8px;font-size:12px;margin:2px}#login{max-width:340px;margin:80px auto;display:grid;gap:10px;padding:0 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.k{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}.k small{color:#64748b;display:block}.k b{font-size:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}.c{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:90px;margin-top:8px}.bars i{flex:1;background:#047857;border-radius:3px 3px 0 0;min-height:2px}.lab{display:flex;gap:3px;font-size:9px;color:#64748b}.lab span{flex:1;text-align:center}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}dialog{border:0;border-radius:14px;max-width:460px;width:92%}pre{white-space:pre-wrap;font-size:13px}
+</style></head><body>
+<form id="login"><h2>KoboDesk Staff Login</h2><input name="phone" placeholder="Username (admin, it1...) or phone" autocapitalize="none" autocomplete="username" required><input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button class="p">Log in</button><div id="err" style="color:#e11d48"></div></form>
+<div id="panel" hidden><header><b>KoboDesk Admin · <span id="role"></span></b><button id="out">Log out</button></header><main>
+<div class="tabs"><button data-t="overview" class="on">Overview</button><button data-t="users">Users</button><button data-t="payments">Payments</button><button data-t="promos">Promo codes</button><button data-t="activity">Activity</button><button data-t="audit">Audit log</button><input id="q" placeholder="Search phone, shop or name" style="margin-left:auto" hidden></div>
+<div class="w" id="view"></div></main></div>
+<dialog id="dlg"><pre id="dpre"></pre><button onclick="this.closest('dialog').close()">Close</button></dialog>
 <script>
 const $=s=>document.getElementById(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=t=>t?new Date(t).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"-";
-const ngn=k=>k?"₦"+(k/100).toLocaleString("en-NG"):"-";
-
-let T = sessionStorage.getItem("at") || "", tab = "users";
-
-async function api(p,b){
-  const headers = {"content-type": "application/json"};
-  if (T) headers.authorization = "Bearer " + T;
-  const r = await fetch("/api" + p, {
-    method: b ? "POST" : "GET",
-    headers,
-    body: b ? JSON.stringify(b) : undefined
-  });
-  const d = await r.json().catch(()=>({}));
-  if(!r.ok){
-    const e = new Error(d.error || `Request failed (${r.status})`);
-    e.status = r.status;
-    throw e;
-  }
-  return d;
-}
-
-async function load(){
-  const v = $("view");
-  try {
-    if(tab==="users"){
-      const d = await api("/admin/users?q=" + encodeURIComponent($("q").value));
-      v.innerHTML = `<table><tr><th>Shop</th><th>Access</th><th>Joined</th><th>Status</th><th>Actions</th></tr>${d.users.map(u=>`<tr><td><b>${esc(u.shop)}</b><br>${esc(u.phone)}</td><td>Trial: ${date(u.trialEnds)}<br>Pass: ${date(u.paidUntil)}</td><td>${date(u.created)}</td><td>${u.suspended?'<span class="b r">Suspended</span>':u.active?'<span class="b">Active</span>':'<span class="b y">Expired</span>'}</td><td><button data-a="days" data-p="${esc(u.phone)}">± Pass days</button><button data-a="trial" data-p="${esc(u.phone)}">± Trial</button><button data-a="sus" data-p="${esc(u.phone)}" data-s="${u.suspended?0:1}">${u.suspended?"Unsuspend":"Suspend"}</button><button data-a="pw" data-p="${esc(u.phone)}">Reset password</button></td></tr>`).join("")}</table><p>${d.total} users · your role: ${esc(d.role)}</p>`;
-    }
-    if(tab==="payments"){
-      const d = await api("/admin/payments");
-      v.innerHTML = `<table><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Reference</th><th></th></tr>${d.payments.map(p=>`<tr><td>${date(p.at)}</td><td>${esc(p.uid)}</td><td>${esc(p.plan)}</td><td>${ngn(p.kobo)}</td><td>${esc(p.reference)}</td><td>${p.refunded?'<span class="b r">Refunded</span>':`<button data-a="refund" data-p="${esc(p.reference)}">Refund</button>`}</td></tr>`).join("")}</table>`;
-    }
-    if(tab==="audit"){
-      const d = await api("/admin/audit");
-      v.innerHTML = `<table><tr><th>When</th><th>Staff</th><th>Action</th><th>Details</th></tr>${d.audit.map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-NG")}</td><td>${esc(a.admin)}</td><td>${esc(a.action)}</td><td>${esc(JSON.stringify({phone:a.phone,days:a.days,reason:a.reason,reference:a.reference}))}</td></tr>`).join("")}</table>`;
-    }
-  } catch(e) {
-    if(e.status===401||e.status===403){sessionStorage.removeItem("at");location.reload();return}
-    v.textContent = e.message;
-  }
-}
-
-function show(){ $("login").hidden = true; $("panel").hidden = false; load(); }
-
-$("login").onsubmit = async e => {
-  e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  $("err").textContent = "";
-
-  const phone = String(f.phone || "").replace(/\s+/g, "").trim();
-  const password = String(f.password || "");
-
-  try {
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ phone, password })
-    });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok || !d.token) {
-      $("err").textContent = d.error || `Login failed (${res.status})`;
-      return;
-    }
-    T = d.token;
-    sessionStorage.setItem("at", T);
-    show();
-  } catch {
-    $("err").textContent = "Unable to reach login server";
-  }
-};
-
-$("out").onclick = () => { sessionStorage.removeItem("at"); location.reload(); };
-$("q").oninput = () => { clearTimeout($("q").t); $("q").t = setTimeout(load, 300); };
-
-document.querySelector(".tabs").onclick = e => {
-  const t = e.target.dataset.t;
-  if(!t) return;
-  tab = t;
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b===e.target));
-  load();
-};
-
-document.addEventListener("click", async e => {
-  const b = e.target.closest("button[data-a]");
-  if(!b) return;
-  const {a, p, s} = b.dataset;
-  try {
-    if(a==="days"||a==="trial"){
-      const days = parseInt(prompt("Days to add (negative removes)","7"),10);
-      if(!days) return;
-      const reason = prompt("Reason (required)");
-      if(!reason) return;
-      await api("/admin/users/adjust",{phone:p,days,target:a==="trial"?"trial":"pass",reason});
-    }
-    if(a==="sus"){
-      if(!confirm("Confirm?")) return;
-      await api("/admin/users/suspend",{phone:p,suspended:s==="1"});
-    }
-    if(a==="pw"){
-      const password = prompt("New temporary password (min 6 characters)");
-      if(!password) return;
-      await api("/admin/users/password",{phone:p,password});
-    }
-    if(a==="refund"){
-      if(!confirm("Refund this payment via Paystack? The pass days will be removed.")) return;
-      await api("/admin/payments/refund",{reference:p});
-    }
-    load();
-  } catch(x) { alert(x.message); }
-});
-
-if(T) show();
-</script>
-</body>
-</html>
+const ngn=k=>"₦"+Math.round((k||0)/100).toLocaleString("en-NG");
+let T=sessionStorage.getItem("at")||"",tab="overview",ROLE="";
+async function api(p,b){const r=await fetch("/api"+p,{method:b?"POST":"GET",headers:{"content-type":"application/json",authorization:"Bearer "+T},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"Failed ("+r.status+")");e.status=r.status;throw e}return d}
+const bars=(s,k,f)=>{const m=Math.max(1,...s.map(x=>x[k]||0));return`<div class="bars">${s.map(x=>`<i title="${x.day}: ${f?f(x[k]||0):x[k]||0}" style="height:${Math.round((x[k]||0)/m*88)+2}px"></i>`).join("")}</div><div class="lab">${s.map(x=>`<span>${x.day.slice(8)}</span>`).join("")}</div>`};
+async function load(){const v=$("view");$("q").hidden=tab!=="users";try{
+ if(tab==="overview"){const d=await api("/admin/overview"),m=d.metrics,c=d.config;ROLE=d.role;
+  const K=[["Shops",m.shops],["Paid & active",m.paidActive],["On free trial",m.trialActive],["Expired",m.expired],["Suspended",m.suspended],["New (7 days)",m.new7],["New (30 days)",m.new30],["Staff accounts",m.staffAccounts],["Active today",m.activeToday],["Active (7 days)",m.active7],["Revenue (all)",ngn(m.revenue)],["Revenue (30 days)",ngn(m.revenue30)],["Payments",m.payments],["Refunded",m.refunded],["Referred signups",m.referred]];
+  v.innerHTML=`<div class="kpis">${K.map(x=>`<div class="k"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}</div>
+  <div class="cards"><div class="c"><b>Signups (14 days)</b>${bars(d.series,"signup")}</div><div class="c"><b>Entries recorded</b>${bars(d.series,"entries")}</div><div class="c"><b>Revenue</b>${bars(d.series,"kobo",ngn)}</div></div>
+  <div class="c"><b>System</b><p>Paystack ${c.paystack?'<span class="b">ready</span>':'<span class="b r">not set</span>'} · SMS (OTP) ${c.sms?'<span class="b">ready</span>':'<span class="b r">not set</span>'} · WhatsApp reminders ${c.whatsapp?'<span class="b">ready</span>':'<span class="b r">not set</span>'}</p></div>`}
+ if(tab==="users"){const d=await api("/admin/users?q="+encodeURIComponent($("q").value));ROLE=d.role;v.innerHTML=`<table><tr><th>Shop / user</th><th>Access</th><th>Joined</th><th>Status</th><th>Actions</th></tr>${d.users.map(u=>`<tr><td><b>${esc(u.shop)}</b>${u.role==="staff"?' <span class="b y">staff: '+esc(u.name)+"</span>":""}<br>${esc(u.phone)}</td><td>${u.role==="staff"?"-":`Trial: ${date(u.trialEnds)}<br>Pass: ${date(u.paidUntil)}`}</td><td>${date(u.created)}</td><td>${u.suspended?'<span class="b r">Suspended</span>':u.role==="staff"?'<span class="b">Staff</span>':u.active?'<span class="b">Active</span>':'<span class="b y">Expired</span>'}</td><td><button data-a="info" data-p="${esc(u.phone)}">Details</button>${u.role==="staff"?"":`<button data-a="days" data-p="${esc(u.phone)}">± Pass</button><button data-a="trial" data-p="${esc(u.phone)}">± Trial</button>`}<button data-a="sus" data-p="${esc(u.phone)}" data-s="${u.suspended?0:1}">${u.suspended?"Unsuspend":"Suspend"}</button><button data-a="pw" data-p="${esc(u.phone)}">Reset password</button></td></tr>`).join("")}</table><p>${d.total} accounts</p>`}
+ if(tab==="payments"){const d=await api("/admin/payments");v.innerHTML=`<table><tr><th>Date</th><th>Shop</th><th>Plan</th><th>Amount</th><th>Promo</th><th>Reference</th><th></th></tr>${d.payments.map(p=>`<tr><td>${date(p.at)}</td><td>${esc(p.uid)}</td><td>${esc(p.plan)}</td><td>${ngn(p.kobo)}</td><td>${esc(p.code||"-")}</td><td>${esc(p.reference)}</td><td>${p.refunded?'<span class="b r">Refunded</span>':`<button data-a="refund" data-p="${esc(p.reference)}">Refund</button>`}</td></tr>`).join("")}</table>`}
+ if(tab==="promos"){const d=await api("/admin/promos");v.innerHTML=`<form class="f" id="pf"><input name="code" placeholder="CODE" style="width:110px;text-transform:uppercase" required><select name="type"><option value="percent">% off payment</option><option value="days">Free days</option></select><input name="value" type="number" placeholder="Value" style="width:80px" required><input name="max" type="number" placeholder="Max uses (0=∞)" style="width:130px"><input name="validDays" type="number" placeholder="Valid days" style="width:100px"><input name="note" placeholder="Note"><button class="p">Create / update</button></form><table><tr><th>Code</th><th>Offer</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr>${d.promos.map(p=>`<tr><td><b>${esc(p.code)}</b><br>${esc(p.note||"")}</td><td>${p.type==="days"?p.value+" free days":p.value+"% off"}</td><td>${p.used||0}${p.max?" / "+p.max:""}</td><td>${p.exp?date(p.exp):"never"}</td><td>${p.active?'<span class="b">Active</span>':'<span class="b r">Off</span>'}</td><td><button data-a="ptog" data-p="${esc(p.code)}">${p.active?"Disable":"Enable"}</button></td></tr>`).join("")}</table>`}
+ if(tab==="activity"||tab==="audit"){const d=await api("/admin/activity"+(tab==="audit"?"?kind=admin":""));v.innerHTML=`<table><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th></tr>${d.events.map(a=>{const{at,kind,who,...x}=a;return`<tr><td>${new Date(at).toLocaleString("en-NG")}</td><td>${esc(who)}</td><td><span class="b">${esc(kind)}</span></td><td>${esc(JSON.stringify(x))}</td></tr>`}).join("")}</table>`}
+}catch(e){if(e.status===401||e.status===403){sessionStorage.removeItem("at");location.reload();return}v.textContent=e.message}}
+function show(){$("login").hidden=true;$("panel").hidden=false;load()}
+$("login").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));$("err").textContent="";try{const d=await api("/admin/login",f);T=d.token;ROLE=d.role;sessionStorage.setItem("at",T);$("role").textContent=d.role;show()}catch(x){$("err").textContent=x.message}};
+$("out").onclick=()=>{sessionStorage.removeItem("at");location.reload()};
+$("q").oninput=()=>{clearTimeout($("q").t);$("q").t=setTimeout(load,300)};
+document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));load()};
+document.addEventListener("submit",async e=>{if(e.target.id!=="pf")return;e.preventDefault();try{await api("/admin/promos",Object.fromEntries(new FormData(e.target)));load()}catch(x){alert(x.message)}});
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const{a,p,s}=b.dataset;try{
+ if(a==="info"){const d=await api("/admin/user?phone="+encodeURIComponent(p));$("dpre").textContent=JSON.stringify(d,null,2);$("dlg").showModal();return}
+ if(a==="days"||a==="trial"){const days=parseInt(prompt("Days to add (negative removes)","7"),10);if(!days)return;const reason=prompt("Reason (required)");if(!reason)return;await api("/admin/users/adjust",{phone:p,days,target:a==="trial"?"trial":"pass",reason})}
+ if(a==="sus"){if(!confirm("Confirm?"))return;await api("/admin/users/suspend",{phone:p,suspended:s==="1"})}
+ if(a==="pw"){const password=prompt("New temporary password (min 6 characters)");if(!password)return;await api("/admin/users/password",{phone:p,password})}
+ if(a==="refund"){if(!confirm("Refund this payment via Paystack? The pass days will be removed."))return;await api("/admin/payments/refund",{reference:p})}
+ if(a==="ptog")await api("/admin/promos/toggle",{code:p});
+ load()}catch(x){alert(x.message)}});
+if(T)show();
+</script></body></html>
